@@ -6,8 +6,13 @@ from llm_client import ChatResult
 
 
 def request_cost(result: ChatResult, prices: dict) -> float:
-    # TODO: step 5
-    raise NotImplementedError
+    input_cost = result.prompt_tokens * prices["input_per_million"]
+    output_cost = result.completion_tokens * prices["output_per_million"]
+
+    total_cost = (input_cost + output_cost) / 1_000_000
+
+    return round(total_cost, 2)
+
 
 
 def build_report(model: str, results: list[ChatResult], prices: dict) -> dict:
