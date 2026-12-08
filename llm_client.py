@@ -94,5 +94,27 @@ def post_chat(client: httpx2.Client, settings: Settings, payload: dict) -> tuple
 
 
 def parse_result(data: dict, latency_ms: float) -> ChatResult:
-    # TODO: step 4
-    raise NotImplementedError
+    choices = data.get("choices")
+
+    if not isinstance(choices, list) or not choices:
+        raise LLMError(None, "Response does not contain choices")
+
+    choice = choices[0]
+    message = choice.get("message") or {}
+
+    text = (message.get("content") or "").strip()
+    finish_reason = choice.get("finish_reason")
+
+    usage = data.get("usage") or {}
+
+    prompt_tokens = usage.get("prompt_tokens", 0)
+    completion_tokens = usage.get("completion_tokens", 0)
+
+    return ChatResult(
+        text=text,
+        finish_reason=finish_reason,
+        prompt_tokens=prompt_tokens,
+        completion_tokens=completion_tokens,
+        latency_ms=latency_ms
+    )
+
