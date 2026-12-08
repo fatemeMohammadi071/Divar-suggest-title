@@ -32,12 +32,28 @@ class ChatResult:
     prompt_tokens: int
     completion_tokens: int
     latency_ms: float
-
-
+    
 def build_payload(model: str, ad_text: str, temperature: float = 0.4, max_tokens: int = 40) -> dict:
-    # TODO: step 2
-    raise NotImplementedError
+    ad_text = ad_text.strip()
 
+    if not ad_text:
+        raise ValueError("Advertisement text cannot be empty")
+
+    return {
+        "model": model,
+        "messages": [
+            {
+                "role": "system",
+                "content": SYSTEM_PROMPT
+            },
+            {
+                "role": "user",
+                "content": ad_text
+            }
+        ],
+        "temperature": temperature,
+        "max_completion_tokens": max_tokens
+    }
 
 def post_chat(client: httpx2.Client, settings: Settings, payload: dict) -> tuple[dict, float]:
     # TODO: step 3
