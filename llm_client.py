@@ -54,10 +54,43 @@ def build_payload(model: str, ad_text: str, temperature: float = 0.4, max_tokens
         "temperature": temperature,
         "max_completion_tokens": max_tokens
     }
-
+   
 def post_chat(client: httpx2.Client, settings: Settings, payload: dict) -> tuple[dict, float]:
-    # TODO: step 3
-    raise NotImplementedError
+    url = settings.base_url.rstrip("/") + "/chat/completions"
+
+    headers = {
+        "Authorization": f"Bearer {settings.api_key}",
+        "Content-Type": "application/json"
+    }
+
+    start_time = time.perf_counter()
+
+    try:
+        response = client.post(
+            url,
+            headers=headers,
+            json=payload,
+            timeout=TIMEOUT_SECONDS
+        )
+    except httpx2.TransportError as exc:
+        raise LLMError(None, str(exc)) from exc
+
+    end_time = time.perf_counter()
+    latency_ms = round((end_time - start_time) * 1000, 1)
+
+    if response.status_code != 200:
+        try:
+            error_data = response.json()
+            message = error_data.get("error", {}).get("message")
+        except (ValueError, AttributeError):
+            message = None
+
+        if not message:
+            message = response.text
+
+        raise LLMError(response.status_code, message)
+
+    return response.json(), latency_ms
 
 
 def parse_result(data: dict, latency_ms: float) -> ChatResult:
